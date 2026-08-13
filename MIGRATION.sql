@@ -1,0 +1,1 @@
+alter table profiles add column if not exists monthly_income numeric(12,2) not null default 0;

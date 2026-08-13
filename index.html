@@ -1,0 +1,189 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SpendMate</title><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:linear-gradient(135deg,#eef2ff,#f8fafc,#ecfeff);color:#172033}.wrap{max-width:1100px;margin:auto;padding:22px}.brand{font-size:32px;font-weight:850}.muted{color:#64748b}.card,.tile{background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:20px;margin:15px 0;box-shadow:0 8px 25px #0f172a0d}.auth{max-width:500px;margin:50px auto}button{border:0;border-radius:11px;padding:11px 16px;font-weight:750;background:#4f46e5;color:#fff;cursor:pointer}button.secondary{background:#eef2ff;color:#4338ca}button.danger{background:#fee2e2;color:#991b1b;padding:7px 10px}button:disabled{opacity:.5}input,select{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;font-size:15px}label{display:block;font-weight:700;font-size:14px;margin:10px 0 5px}.hidden{display:none}.tabs{display:flex;gap:8px}.tabs button{flex:1}.top,.head,.bhead{display:flex;justify-content:space-between;align-items:center;gap:12px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.big{font-size:28px;font-weight:850;margin-top:6px}.positive{color:#15803d}.negative{color:#dc2626}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:5px 15px}.full{grid-column:1/-1}.msg{padding:10px;border-radius:9px;background:#f1f5f9;margin-top:10px}.error{background:#fee2e2;color:#991b1b}.ok{background:#dcfce7;color:#166534}.row{padding:14px 0;border-bottom:1px solid #e5e7eb}.row:last-child{border:0}.progress{height:9px;background:#e2e8f0;border-radius:99px;overflow:hidden;margin:8px 0}.bar{height:100%;background:linear-gradient(90deg,#6366f1,#06b6d4);border-radius:99px}.over{background:linear-gradient(90deg,#f97316,#ef4444)}.chart{height:150px;display:flex;align-items:flex-end;gap:10px;padding-top:10px}.col{flex:1;text-align:center}.cbar{max-width:42px;margin:auto;background:linear-gradient(#6366f1,#22d3ee);border-radius:8px 8px 2px 2px;min-height:4px}.small{font-size:12px;color:#64748b}.expense{display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid #e5e7eb}@media(max-width:700px){.grid{grid-template-columns:1fr}.formgrid{grid-template-columns:1fr}.full{grid-column:auto}}@media(max-width:500px){.wrap{padding:15px}}
+</style></head><body><div class="wrap">
+<div class="brand">SpendMate</div><div class="muted">Track every rupee. Stay in control.</div>
+
+<section id="auth" class="card auth"><div class="tabs"><button id="signin">Sign in</button><button id="signup" class="secondary">Create account</button></div><h2 id="atitle">Welcome back</h2><p id="ahelp" class="muted">Sign in to your SpendMate account.</p><label>Email</label><input id="email" type="email"><label>Password</label><input id="password" type="password" placeholder="At least 6 characters"><p><button id="asubmit">Sign in</button></p><div id="amsg" class="msg hidden"></div></section>
+
+<section id="app" class="hidden"><div class="top"><div><h2>Welcome to SpendMate 👋</h2><span id="who" class="muted"></span></div><button id="logout">Log out</button></div>
+<div class="grid"><div class="tile"><span class="muted">Monthly budget</span><div id="bt" class="big">₹0</div></div><div class="tile"><span class="muted">This month's spending</span><div id="st" class="big">₹0</div></div><div class="tile"><span class="muted">Remaining</span><div id="rt" class="big positive">₹0</div></div></div>
+<div class="grid"><div class="tile"><span class="muted">Cash spending</span><div id="cash" class="big">₹0</div></div><div class="tile"><span class="muted">Online spending</span><div id="online" class="big">₹0</div></div><div class="tile"><span class="muted">Budget used</span><div id="pct" class="big">0%</div></div></div>
+
+<div class="card"><div class="head"><div><h2>💰 Monthly Budget</h2><span id="month" class="muted"></span></div><select id="monthPicker" style="max-width:180px"></select><button id="refresh" class="secondary">Refresh</button></div><div style="max-width:420px;margin:10px 0 18px">
+<label>Total monthly budget (₹)</label>
+<input id="totalBudgetInput" type="number" min="0" step="1" placeholder="e.g. 25000">
+<div class="small" style="margin-top:5px">This is your overall monthly spending limit. Category budgets are separate allocations.</div>
+<button id="saveTotalBudget" type="button" style="margin-top:10px">Save Total Budget</button>
+</div>
+<div id="budgets"></div><div id="bmsg" class="msg hidden"></div></div>
+
+<div class="card"><h2>➕ Add Expense</h2><div class="formgrid"><div><label>Amount (₹)</label><input id="amount" type="number" min=".01" step=".01"></div><div><label>Date</label><input id="date" type="date"></div><div><label>Category</label><select id="category"><option value="">Select category</option></select></div><div><label>Payment method</label><select id="method"><option>Cash</option><option>Online</option></select></div><div class="full"><label>Description</label><input id="desc" maxlength="250" placeholder="Optional note"></div></div><p><button id="save">Save Expense</button></p><div id="emsg" class="msg hidden"></div></div>
+
+
+<div class="card">
+<h2>📊 Analytics</h2>
+<div class="grid">
+<div class="tile"><span class="muted">Average per day</span><div id="avgDay" class="big">₹0</div></div>
+<div class="tile"><span class="muted">Highest category</span><div id="topCat" class="big" style="font-size:22px">—</div></div>
+<div class="tile"><span class="muted">Largest expense</span><div id="largest" class="big">₹0</div></div>
+</div>
+<h3>Daily spending</h3><div id="dailyChart"></div>
+</div>
+<div class="card">
+<h2>💡 Personal Finance Insights</h2>
+<div id="insightCards" class="grid"></div>
+<div id="insightText" style="margin-top:14px"></div>
+</div>
+<div class="card"><h2>📊 Category Overview</h2><div id="overview"></div></div>
+<div class="card"><h2>📈 Spending by Category</h2><div id="chart"></div></div>
+<div class="card"><h2>📋 Expense Management</h2>
+<div class="formgrid">
+<div><label>Search expense</label><input id="searchExpense" type="search" placeholder="Search description or category"></div>
+<div><label>Category filter</label><select id="filterCategory"><option value="">All categories</option></select></div>
+<div><label>Payment filter</label><select id="filterMethod"><option value="">All payments</option><option value="Cash">Cash</option><option value="Online">Online</option></select></div>
+<div><label>Sort</label><select id="sortExpense"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="high">Highest amount</option><option value="low">Lowest amount</option></select></div>
+</div>
+<div id="history"></div></div>
+<div id="editModal" class="hidden" style="position:fixed;inset:0;background:#0f172a99;z-index:20;padding:20px">
+<div class="card" style="max-width:520px;margin:8vh auto">
+<div class="head"><h2 style="margin:0">✏️ Edit Expense</h2><button id="closeEdit" class="secondary">Close</button></div>
+<label>Amount (₹)</label><input id="editAmount" type="number" min=".01" step=".01">
+<label>Date</label><input id="editDate" type="date">
+<label>Category</label><select id="editCategory"></select>
+<label>Payment method</label><select id="editMethod"><option value="Cash">Cash</option><option value="Online">Online</option></select>
+<label>Description</label><input id="editDesc" maxlength="250">
+<p><button id="updateExpense">Save Changes</button></p><div id="editMsg" class="msg hidden"></div>
+</div></div>
+</section></div>
+
+<script>
+(()=>{"use strict";
+const URL="https://ubxorsfbeihodnyzeiim.supabase.co",KEY="sb_publishable_VTq1vebnJ7QaENX9e8CDMQ_yxFLbS0O";let db,user,cats=[],buds=[],exps=[],mode="in",totalMonthlyBudget=0,selectedMonth="",editingId=null;
+const $=id=>document.getElementById(id),money=n=>"₹"+Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:2}),month=()=>new Date(new Date().getFullYear(),new Date().getMonth(),1).toISOString().slice(0,10);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));
+function msg(el,t,c){el.textContent=t;el.className="msg "+(c||"")}
+function setMode(m){mode=m;let u=m==="up";$("atitle").textContent=u?"Create your account":"Welcome back";$("ahelp").textContent=u?"Your data will belong to your account.":"Sign in to your SpendMate account.";$("asubmit").textContent=u?"Create account":"Sign in";$("signin").className=u?"secondary":"";$("signup").className=u?"":"secondary";$("amsg").className="msg hidden"}
+async function auth(){let e=$("email").value.trim(),p=$("password").value;if(!e||!p)return msg($("amsg"),"Enter email and password.","error");if(p.length<6)return msg($("amsg"),"Password must be at least 6 characters.","error");$("asubmit").disabled=true;try{let r=mode==="up"?await db.auth.signUp({email:e,password:p}):await db.auth.signInWithPassword({email:e,password:p});if(r.error)throw r.error;if(mode==="up"&&!r.data.session)return msg($("amsg"),"Account created. Check your email, confirm it, then sign in.","ok");await enter(r.data.user)}catch(x){msg($("amsg"),x.message||"Authentication failed.","error")}finally{$("asubmit").disabled=false}}
+async function ensureCats(){let r=await db.from("categories").select("id,name,icon").order("name");if(r.error)throw r.error;cats=r.data||[];if(!cats.length){let d=[["Food","🍔"],["Groceries","🛒"],["Transport","🚗"],["Bills","💡"],["Shopping","🛍️"],["Health","❤️"],["Entertainment","🎬"],["Travel","✈️"],["Rent / Housing","🏠"],["Education","📚"],["Other","📦"]];let r2=await db.from("categories").insert(d.map(x=>({user_id:user.id,name:x[0],icon:x[1]}))).select("id,name,icon");if(r2.error)throw r2.error;cats=r2.data||[]}$("category").innerHTML='<option value="">Select category</option>'+cats.map(c=>'<option value="'+c.id+'">'+esc((c.icon?c.icon+" ":"")+c.name)+'</option>').join("");populateExpenseFilters()}
+async function load(){let [b,e]=await Promise.all([db.from("budgets").select("category_id,month,amount,created_at,updated_at").eq("month",month()),db.from("expenses").select("id,amount,category,payment_method,expense_date,description,created_at").order("expense_date",{ascending:false}).order("created_at",{ascending:false})]);if(b.error)throw b.error;if(e.error)throw e.error;buds=b.data||[];exps=e.data||[];render()}
+
+function populateExpenseFilters(){
+  $("filterCategory").innerHTML='<option value="">All categories</option>'+
+    cats.map(c=>'<option value="'+esc(c.name)+'">'+esc((c.icon?c.icon+" ":"")+c.name)+'</option>').join("");
+  $("editCategory").innerHTML=cats.map(c=>'<option value="'+esc(c.name)+'">'+
+    esc((c.icon?c.icon+" ":"")+c.name)+'</option>').join("");
+}
+function getFilteredExpenses(){
+  const q=$("searchExpense").value.trim().toLowerCase();
+  const cat=$("filterCategory").value;
+  const method=$("filterMethod").value;
+  const sort=$("sortExpense").value;
+  const list=exps.filter(r=>{
+    const text=(String(r.description||"")+" "+String(r.category||"")).toLowerCase();
+    return (!q||text.includes(q))&&(!cat||r.category===cat)&&(!method||r.payment_method===method);
+  });
+  list.sort((a,b)=>{
+    if(sort==="high") return Number(b.amount||0)-Number(a.amount||0);
+    if(sort==="low") return Number(a.amount||0)-Number(b.amount||0);
+    const da=String(a.expense_date||"")+" "+String(a.created_at||"");
+    const dbb=String(b.expense_date||"")+" "+String(b.created_at||"");
+    return sort==="oldest"?da.localeCompare(dbb):dbb.localeCompare(da);
+  });
+  return list;
+}
+function render(){let key=selectedMonth||new Date().toISOString().slice(0,7),cur=exps.filter(r=>String(r.expense_date||"").slice(0,7)===key),spent={};cur.forEach(r=>{let c=cats.find(x=>x.name===r.category);if(c)spent[c.id]=(spent[c.id]||0)+Number(r.amount||0)});let bm={};buds.forEach(b=>bm[b.category_id]=Number(b.amount||0));let categoryBudget=buds.reduce((s,b)=>s+Number(b.amount||0),0),tb=totalMonthlyBudget||0,ts=cur.reduce((s,r)=>s+Number(r.amount||0),0),rem=tb-ts;$("month").textContent=new Date(key+"-02").toLocaleDateString("en-IN",{month:"long",year:"numeric"});$("bt").textContent=money(tb);$("st").textContent=money(ts);$("totalBudgetInput").value=totalMonthlyBudget||"";$("rt").textContent=money(rem);$("rt").className="big "+(rem>=0?"positive":"negative");$("cash").textContent=money(cur.filter(r=>r.payment_method==="Cash").reduce((s,r)=>s+Number(r.amount),0));$("online").textContent=money(cur.filter(r=>r.payment_method==="Online").reduce((s,r)=>s+Number(r.amount),0));$("pct").textContent=tb?Math.round(ts/tb*100)+"%":"0%";
+$("budgets").innerHTML=cats.map(c=>{let b=bm[c.id]||0,s=spent[c.id]||0,p=b?Math.min(100,s/b*100):0;return '<div class="row"><div class="bhead"><b>'+esc((c.icon?c.icon+" ":"")+c.name)+'</b><span>'+money(s)+' / '+money(b)+'</span></div><div class="progress"><div class="bar '+(s>b&&b?"over":"")+'" style="width:'+p+'%"></div></div><input class="bin" data-id="'+c.id+'" type="number" min="0" step="1" value="'+(b||"")+'" placeholder="Set monthly budget"></div>'}).join("");document.querySelectorAll(".bin").forEach(x=>x.onchange=saveBudget);
+
+
+// Personal Finance Insights — calculated locally from the already loaded expenses.
+let prevDate=new Date(Number(key.slice(0,4)),Number(key.slice(5,7))-2,1);
+let prevKey=prevDate.getFullYear()+"-"+String(prevDate.getMonth()+1).padStart(2,"0");
+let prevCur=exps.filter(r=>String(r.expense_date||"").slice(0,7)===prevKey);
+let prevTotal=prevCur.reduce((s,r)=>s+Number(r.amount||0),0);
+let change=prevTotal?((ts-prevTotal)/prevTotal*100):null;
+let cashTotal=cur.filter(r=>r.payment_method==="Cash").reduce((s,r)=>s+Number(r.amount||0),0);
+let onlineTotal=cur.filter(r=>r.payment_method==="Online").reduce((s,r)=>s+Number(r.amount||0),0);
+let biggest=cur.slice().sort((a,b)=>Number(b.amount||0)-Number(a.amount||0))[0];
+let insightCards='<div class="tile"><span class="muted">vs previous month</span><div class="big">'+
+(change===null?"—":(change>0?"+":"")+Math.round(change)+"%")+
+'</div></div><div class="tile"><span class="muted">Cash share</span><div class="big">'+
+(ts?Math.round(cashTotal/ts*100):0)+'%</div></div><div class="tile"><span class="muted">Online share</span><div class="big">'+
+(ts?Math.round(onlineTotal/ts*100):0)+'%</div></div>';
+$("insightCards").innerHTML=insightCards;
+let messages=[];
+if(ts===0) messages.push("Add an expense to start generating personal insights.");
+else{
+  if(totalMonthlyBudget&&ts>totalMonthlyBudget) messages.push("⚠️ You are over your total monthly budget by "+money(ts-totalMonthlyBudget)+".");
+  else if(totalMonthlyBudget&&ts>=totalMonthlyBudget*.8) messages.push("⚠️ You have used 80% or more of your monthly budget.");
+  else if(totalMonthlyBudget) messages.push("✅ You are within your monthly budget with "+money(totalMonthlyBudget-ts)+" remaining.");
+  if(change!==null) messages.push(change>0?"Spending is higher than the previous month.":"Spending is lower than the previous month.");
+  if(biggest) messages.push("Your largest expense this month is "+money(biggest.amount)+(biggest.description?" ("+esc(biggest.description)+")":"")+".");
+}
+$("insightText").innerHTML=messages.map(x=>'<div class="muted" style="margin:7px 0">'+x+'</div>').join("");
+let dayTotals={};
+cur.forEach(r=>{let d=String(r.expense_date).slice(8,10);dayTotals[d]=(dayTotals[d]||0)+Number(r.amount||0)});
+let daysInMonth=new Date(Number(key.slice(0,4)),Number(key.slice(5,7)),0).getDate();
+$("avgDay").textContent=money(daysInMonth?ts/daysInMonth:0);
+let top=cats.map(c=>({name:c.name,icon:c.icon,total:spent[c.id]||0})).sort((a,b)=>b.total-a.total)[0];
+$("topCat").textContent=top&&top.total?(top.icon||"")+" "+top.name:"—";
+$("largest").textContent=money(cur.reduce((m,r)=>Math.max(m,Number(r.amount||0)),0));
+let dm=Math.max(1,...Object.values(dayTotals));
+$("dailyChart").innerHTML='<div class="chart">'+Array.from({length:daysInMonth},(_,i)=>{let d=String(i+1).padStart(2,"0"),v=dayTotals[d]||0;return '<div class="col"><div class="cbar" style="height:'+Math.max(3,v/dm*105)+'px"></div><div class="small">'+d+'</div></div>'}).join("")+'</div>';
+$("overview").innerHTML=cats.map(c=>{let b=bm[c.id]||0,s=spent[c.id]||0,p=b?Math.min(100,s/b*100):0;return '<div class="row"><div class="bhead"><span>'+esc((c.icon?c.icon+" ":"")+c.name)+'</span><b>'+money(s)+'</b></div><div class="progress"><div class="bar '+(s>b&&b?"over":"")+'" style="width:'+p+'%"></div></div></div>'}).join("");
+let cc=cats.map(c=>({n:c.name,i:c.icon,s:spent[c.id]||0})).filter(x=>x.s).sort((a,b)=>b.s-a.s).slice(0,8);if(!cc.length)$("chart").innerHTML='<div class="muted">Add expenses to see your visual spending chart.</div>';else{let mx=Math.max(...cc.map(x=>x.s));$("chart").innerHTML='<div class="chart">'+cc.map(x=>'<div class="col"><div class="cbar" style="height:'+Math.max(5,x.s/mx*105)+'px"></div><div class="small">'+esc(x.i||"")+" "+esc(x.n)+'</div><div class="small">'+money(x.s)+'</div></div>').join("")+'</div>'}
+let shown=getFilteredExpenses();
+$("history").innerHTML=shown.length?shown.map(r=>'<div class="expense"><div><b>'+esc(r.category)+'</b><div class="muted">'+esc(r.expense_date)+' · '+esc(r.payment_method||"Online")+(r.description?" · "+esc(r.description):"")+'</div></div><div style="text-align:right"><b>'+money(r.amount)+'</b><br><button class="secondary" data-edit="'+r.id+'">Edit</button> <button class="danger" data-del="'+r.id+'">Delete</button></div></div>').join(""):'<div class="muted">'+(exps.length?"No expenses match your filters.":"No expenses yet.")+'</div>'}
+async function saveBudget(e){let id=e.target.dataset.id,a=Number(e.target.value||0);e.target.disabled=true;try{let old=buds.find(b=>b.category_id===id),r;if(old){r=a<=0?await db.from("budgets").delete().eq("category_id",id).eq("month",month()):await db.from("budgets").update({amount:a,updated_at:new Date().toISOString()}).eq("category_id",id).eq("month",month())}else if(a>0)r=await db.from("budgets").insert({user_id:user.id,category_id:id,month:month(),amount:a});if(r&&r.error)throw r.error;await load();msg($("bmsg"),"Budget updated.","ok")}catch(x){msg($("bmsg"),x.message||"Could not update budget.","error")}finally{e.target.disabled=false}}
+async function save(){let a=Number($("amount").value),id=$("category").value,d=$("date").value,m=$("method").value,n=$("desc").value.trim(),c=cats.find(x=>x.id===id);if(!a||a<=0)return msg($("emsg"),"Enter a valid amount.","error");if(!c)return msg($("emsg"),"Select a category.","error");if(!d)return msg($("emsg"),"Select a date.","error");$("save").disabled=true;try{let r=await db.from("expenses").insert({user_id:user.id,amount:a,category:c.name,payment_method:m,expense_date:d,description:n||null});if(r.error)throw r.error;$("amount").value="";$("category").value="";$("desc").value="";msg($("emsg"),"Expense saved successfully.","ok");await load()}catch(x){msg($("emsg"),x.message||"Could not save expense.","error")}finally{$("save").disabled=false}}
+async function del(id){if(!confirm("Delete this expense?"))return;let r=await db.from("expenses").delete().eq("id",id);if(r.error)alert(r.error.message);else load()}
+async function enter(u){user=u;selectedMonth=new Date().getFullYear()+"-"+String(new Date().getMonth()+1).padStart(2,"0");totalMonthlyBudget=Number(localStorage.getItem("spendmate_total_budget_"+u.id)||0);$("auth").classList.add("hidden");$("app").classList.remove("hidden");$("who").textContent=u.email||"";$("date").value=new Date().toISOString().slice(0,10);try{await ensureCats();await load()}catch(x){msg($("bmsg"),x.message||"Could not load data.","error")}}
+
+function openEditExpense(id){
+  const r=exps.find(x=>String(x.id)===String(id)); if(!r)return;
+  editingId=id;
+  $("editAmount").value=r.amount||"";
+  $("editDate").value=r.expense_date||"";
+  $("editCategory").value=r.category||"";
+  $("editMethod").value=r.payment_method||"Online";
+  $("editDesc").value=r.description||"";
+  $("editMsg").className="msg hidden";
+  $("editModal").classList.remove("hidden");
+}
+function closeEditExpense(){ $("editModal").classList.add("hidden"); editingId=null; }
+async function updateExistingExpense(){
+  if(!editingId)return;
+  const amount=Number($("editAmount").value),date=$("editDate").value,category=$("editCategory").value,
+        method=$("editMethod").value,description=$("editDesc").value.trim();
+  if(!amount||amount<=0)return msg($("editMsg"),"Enter a valid amount.","error");
+  if(!date||!category)return msg($("editMsg"),"Please complete the expense details.","error");
+  $("updateExpense").disabled=true;
+  try{
+    const r=await db.from("expenses").update({amount,expense_date:date,category,payment_method:method,description:description||null}).eq("id",editingId);
+    if(r.error)throw r.error;
+    closeEditExpense(); await load();
+  }catch(x){msg($("editMsg"),x.message||"Could not update expense.","error")}
+  finally{$("updateExpense").disabled=false}
+}
+function start(){if(!window.supabase?.createClient)return msg($("amsg"),"Cloud connection did not load. Refresh with Ctrl+F5.","error");db=window.supabase.createClient(URL,KEY);$("signin").onclick=()=>setMode("in");$("signup").onclick=()=>setMode("up");$("asubmit").onclick=auth;$("save").onclick=save;
+let picker=$("monthPicker"),now0=new Date(),opts="";
+for(let i=0;i<12;i++){let d=new Date(now0.getFullYear(),now0.getMonth()-i,1),k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");opts+='<option value="'+k+'">'+d.toLocaleDateString("en-IN",{month:"long",year:"numeric"})+'</option>'}
+picker.innerHTML=opts;selectedMonth=opts?picker.value:"";
+picker.onchange=async()=>{selectedMonth=picker.value;try{await load()}catch(x){msg($("bmsg"),x.message,"error")}};
+$("refresh").onclick=async()=>{try{await ensureCats();await load()}catch(x){msg($("bmsg"),x.message,"error")}};
+
+$("saveTotalBudget").onclick=()=>{let v=Number($("totalBudgetInput").value||0);if(v<0)return msg($("bmsg"),"Budget cannot be negative.","error");totalMonthlyBudget=v;localStorage.setItem("spendmate_total_budget_"+user.id,String(v));render();msg($("bmsg"),"Total monthly budget saved.","ok")};$("logout").onclick=async()=>{await db.auth.signOut();location.reload()};$("history").onclick=e=>{
+  const delId=e.target.dataset.del, editId=e.target.dataset.edit;
+  if(delId)del(delId); else if(editId)openEditExpense(editId);
+};
+["searchExpense","filterCategory","filterMethod","sortExpense"].forEach(id=>{
+  $(id).addEventListener("input",render);
+  $(id).addEventListener("change",render);
+});
+$("closeEdit").onclick=closeEditExpense;
+$("updateExpense").onclick=updateExistingExpense;db.auth.getSession().then(r=>{if(r.data.session)enter(r.data.session.user)})}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
+})();
+</script></body></html>
