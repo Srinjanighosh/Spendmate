@@ -1,6 +1,8 @@
-SpendMate 💰
+# SpendMate 💰
 
-SpendMate is a personal finance web application designed to help users track expenses, manage monthly budgets, and understand their spending habits through simple analytics and financial insights.
+**Live Demo:** https://srinjanighosh.github.io/Spendmate/
+
+SpendMate is a personal finance web application designed to help users track expenses, manage monthly budgets, and understand their spending habits through simple analytics and financial insights.🌐
 
 The project combines expense management, budgeting, payment-method tracking, and visual spending analysis in one responsive web application.
 
